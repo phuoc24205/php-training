@@ -2,7 +2,7 @@
 
 header('Content-Type: application/json');
 
-// read input
+
 $input = file_get_contents('php://input');
 if (!$input) {
     echo json_encode(['valid' => false]);
@@ -20,7 +20,6 @@ if ($token === '') {
     echo json_encode(['valid' => false]);
     exit;
 }
-
 
 try {
     $redis = new Redis();
