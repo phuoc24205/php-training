@@ -1,6 +1,9 @@
 <?php
 // Start the session
+
 session_start();
+// CSRF helper (provides csrf_input())
+require_once __DIR__ . '/configs/csrf.php';
 
 require_once 'models/UserModel.php';
 $userModel = new UserModel();
@@ -56,9 +59,13 @@ $users = $userModel->getUsers($params);
                                 <a href="view_user.php?id=<?php echo $user['id'] ?>">
                                     <i class="fa fa-eye" aria-hidden="true" title="View"></i>
                                 </a>
-                                <a href="delete_user.php?id=<?php echo $user['id'] ?>">
-                                    <i class="fa fa-eraser" aria-hidden="true" title="Delete"></i>
-                                </a>
+                                <form method="POST" action="delete_user.php" style="display:inline; margin:0; padding:0;">
+                                    <input type="hidden" name="id" value="<?php echo $user['id'] ?>">
+                                    <?php echo csrf_input(); ?>
+                                    <button type="submit" style="border:none; background:transparent; padding:0; margin:0;" title="Delete" onclick="return confirm('Are you sure you want to delete this user?')">
+                                        <i class="fa fa-eraser" aria-hidden="true"></i>
+                                    </button>
+                                </form>
                             </td>
                         </tr>
                     <?php } ?>

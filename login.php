@@ -1,5 +1,7 @@
 <?php
 require_once 'models/UserModel.php';
+// CSRF helper
+require_once __DIR__ . '/configs/csrf.php';
 
 // Kết nối Redis (extension phpredis)
 $redis = new Redis();
@@ -10,6 +12,8 @@ $message = "";
 
 // Xử lý form login
 if (!empty($_POST['submit'])) {
+    // Verify CSRF token
+    require_csrf();
     $username = $_POST['username'] ?? '';
     $password = $_POST['password'] ?? '';
 
@@ -59,6 +63,7 @@ if (!empty($_POST['submit'])) {
                 <?php endif; ?>
 
                 <form method="post" class="form-horizontal" role="form">
+                    <?php echo csrf_input(); ?>
                     <div class="margin-bottom-25 input-group">
                         <span class="input-group-addon"><i class="glyphicon glyphicon-user"></i></span>
                         <input id="login-username" type="text" class="form-control" name="username" placeholder="username or email">

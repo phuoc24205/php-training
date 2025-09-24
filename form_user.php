@@ -2,6 +2,8 @@
 // Start the session
 session_start();
 require_once 'models/UserModel.php';
+// CSRF protection helper
+require_once __DIR__ . '/configs/csrf.php';
 $userModel = new UserModel();
 
 $user = NULL; //Add new user
@@ -14,6 +16,8 @@ if (!empty($_GET['id'])) {
 
 
 if (!empty($_POST['submit'])) {
+    // Verify CSRF token for POST requests
+    require_csrf();
 
     if (!empty($_id)) {
         $userModel->updateUser($_POST);
@@ -21,6 +25,7 @@ if (!empty($_POST['submit'])) {
         $userModel->insertUser($_POST);
     }
     header('location: list_users.php');
+    exit;
 }
 
 ?>
@@ -39,6 +44,7 @@ if (!empty($_POST['submit'])) {
                     User form
                 </div>
                 <form method="POST">
+                    <?php echo csrf_input(); ?>
                     <input type="hidden" name="id" value="<?php echo $_id ?>">
                     <div class="form-group">
                         <label for="name">Name</label>
