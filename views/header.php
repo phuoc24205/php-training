@@ -8,6 +8,7 @@ $keyword = '';
 if(!empty($_GET['keyword'])) {
     $keyword = $_GET['keyword'];
 }
+require_once __DIR__ . '/../helpers.php';
 ?>
 <div class="container">
     <nav class="navbar navbar-icon-top navbar-default">
@@ -28,11 +29,11 @@ if(!empty($_GET['keyword'])) {
                     <li><a href="form_user.php">Add new user</a></li>
 
                 </ul>
-                <form class="navbar-form navbar-left">
+               <form class="navbar-form navbar-left">
                     <div class="form-group">
-                        <input type="text" name="keyword" class="form-control" placeholder="Search users"
-                               value="<?php echo $keyword ?>"
-                        >
+               <input type="text" name="keyword" class="form-control" placeholder="Search users"
+                   value="<?php echo e($keyword) ?>"
+               >
                     </div>
                     <button type="submit" class="btn btn-default">Search</button>
                 </form>

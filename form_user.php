@@ -2,6 +2,7 @@
 // Start the session
 session_start();
 require_once 'models/UserModel.php';
+require_once 'helpers.php';
 $userModel = new UserModel();
 
 $user = NULL; //Add new user
@@ -39,10 +40,10 @@ if (!empty($_POST['submit'])) {
                     User form
                 </div>
                 <form method="POST">
-                    <input type="hidden" name="id" value="<?php echo $_id ?>">
+                    <input type="hidden" name="id" value="<?php echo e($_id) ?>">
                     <div class="form-group">
                         <label for="name">Name</label>
-                        <input class="form-control" name="name" placeholder="Name" value='<?php if (!empty($user[0]['name'])) echo $user[0]['name'] ?>'>
+                        <input class="form-control" name="name" placeholder="Name" value='<?php if (!empty($user[0]['name'])) echo e($user[0]['name']) ?>'>
                     </div>
                     <div class="form-group">
                         <label for="password">Password</label>
