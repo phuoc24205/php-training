@@ -4,95 +4,153 @@ require_once 'BaseModel.php';
 
 class UserModel extends BaseModel {
 
+
+    protected function fetchAllFromStmt(mysqli_stmt $stmt) {
+        $result = $stmt->get_result();
+        if ($result === false) {
+            return []; 
+        }
+        return $result->fetch_all(MYSQLI_ASSOC);
+    }
+
+
+    protected function fetchOneFromStmt(mysqli_stmt $stmt) {
+        $rows = $this->fetchAllFromStmt($stmt);
+        if (count($rows) > 0) return $rows[0];
+        return null;
+    }
+
     public function findUserById($id) {
-        $sql = 'SELECT * FROM users WHERE id = '.$id;
-        $user = $this->select($sql);
+        $sql = 'SELECT * FROM users WHERE id = ? LIMIT 1';
+        $stmt = self::$_connection->prepare($sql);
+        if (!$stmt) return null;
+
+        // đảm bảo id là int
+        $stmt->bind_param('i', $id);
+        $stmt->execute();
+
+        $user = $this->fetchOneFromStmt($stmt);
+        $stmt->close();
 
         return $user;
     }
 
     public function findUser($keyword) {
-        $sql = 'SELECT * FROM users WHERE user_name LIKE %'.$keyword.'%'. ' OR user_email LIKE %'.$keyword.'%';
-        $user = $this->select($sql);
+        $sql = 'SELECT * FROM users WHERE user_name LIKE ? OR user_email LIKE ?';
+        $stmt = self::$_connection->prepare($sql);
+        if (!$stmt) return [];
 
-        return $user;
+        $like = '%' . $keyword . '%';
+        $stmt->bind_param('ss', $like, $like);
+        $stmt->execute();
+
+        $users = $this->fetchAllFromStmt($stmt);
+        $stmt->close();
+
+        return $users;
     }
 
-    /**
-     * Authentication user
-     * @param $userName
-     * @param $password
-     * @return array
-     */
-    public function auth($userName, $password) {
-        $md5Password = md5($password);
-        $sql = 'SELECT * FROM users WHERE name = "' . $userName . '" AND password = "'.$md5Password.'"';
 
-        $user = $this->select($sql);
+    public function auth($userName, $password) {
+
+        $md5Password = md5($password);
+        $sql = 'SELECT * FROM users WHERE name = ? AND password = ? LIMIT 1';
+        $stmt = self::$_connection->prepare($sql);
+        if (!$stmt) return null;
+
+        $stmt->bind_param('ss', $userName, $md5Password);
+        $stmt->execute();
+
+        $user = $this->fetchOneFromStmt($stmt);
+        $stmt->close();
+
         return $user;
+
+       
     }
 
     /**
      * Delete user by id
-     * @param $id
-     * @return mixed
      */
     public function deleteUserById($id) {
-        $sql = 'DELETE FROM users WHERE id = '.$id;
-        return $this->delete($sql);
+        $sql = 'DELETE FROM users WHERE id = ?';
+        $stmt = self::$_connection->prepare($sql);
+        if (!$stmt) return false;
 
+        $stmt->bind_param('i', $id);
+        $ok = $stmt->execute();
+        $stmt->close();
+
+        return $ok;
     }
 
     /**
      * Update user
-     * @param $input
-     * @return mixed
+     * @param $input ['id','name','password']
      */
     public function updateUser($input) {
-        $sql = 'UPDATE users SET 
-                 name = "' . mysqli_real_escape_string(self::$_connection, $input['name']) .'", 
-                 password="'. md5($input['password']) .'"
-                WHERE id = ' . $input['id'];
+       
+        $id = (int)$input['id'];
+        $name = $input['name'];
+        $passwordHash = md5($input['password']);
 
-        $user = $this->update($sql);
+        $sql = 'UPDATE users SET name = ?, password = ? WHERE id = ?';
+        $stmt = self::$_connection->prepare($sql);
+        if (!$stmt) return false;
 
-        return $user;
+        $stmt->bind_param('ssi', $name, $passwordHash, $id);
+        $ok = $stmt->execute();
+        $stmt->close();
+
+        return $ok;
     }
 
     /**
      * Insert user
-     * @param $input
-     * @return mixed
      */
     public function insertUser($input) {
-        $sql = "INSERT INTO `app_web1`.`users` (`name`, `password`) VALUES (" .
-                "'" . $input['name'] . "', '".md5($input['password'])."')";
+        $name = $input['name'];
+        $passwordHash = md5($input['password']); // consider migrating to password_hash
 
-        $user = $this->insert($sql);
+        $sql = 'INSERT INTO users (name, password) VALUES (?, ?)';
+        $stmt = self::$_connection->prepare($sql);
+        if (!$stmt) return false;
 
-        return $user;
+        $stmt->bind_param('ss', $name, $passwordHash);
+        $ok = $stmt->execute();
+
+        if ($ok) {
+            $insertId = self::$_connection->insert_id;
+        } else {
+            $insertId = false;
+        }
+
+        $stmt->close();
+        return $insertId;
     }
 
     /**
      * Search users
      * @param array $params
-     * @return array
      */
     public function getUsers($params = []) {
-        //Keyword
         if (!empty($params['keyword'])) {
-            $sql = 'SELECT * FROM users WHERE name LIKE "%' . $params['keyword'] .'%"';
+            $sql = 'SELECT * FROM users WHERE name LIKE ?';
+            $stmt = self::$_connection->prepare($sql);
+            if (!$stmt) return [];
 
-            //Keep this line to use Sql Injection
-            //Don't change
-            //Example keyword: abcef%";TRUNCATE banks;##
-            $users = self::$_connection->multi_query($sql);
+            $like = '%' . $params['keyword'] . '%';
+            $stmt->bind_param('s', $like);
+            $stmt->execute();
 
-            //Get data
-            $users = $this->query($sql);
+            $users = $this->fetchAllFromStmt($stmt);
+            $stmt->close();
         } else {
             $sql = 'SELECT * FROM users';
-            $users = $this->select($sql);
+            $result = self::$_connection->query($sql);
+            if ($result === false) return [];
+            $users = $result->fetch_all(MYSQLI_ASSOC);
+            $result->close();
         }
 
         return $users;
